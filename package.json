@@ -1,0 +1,17 @@
+{
+  "name": "soviet-sites-estonia",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint . && stylelint 'site/*.css'",
+    "test": "node --test",
+    "check": "bun run lint && bun run test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "stylelint": "^18.2.0",
+    "stylelint-config-recommended": "^19.1.0"
+  }
+}

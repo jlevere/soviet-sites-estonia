@@ -1,0 +1,5 @@
+data/photos/** -diff
+site/vendor/** linguist-vendored=true
+site/vendor/** whitespace=cr-at-eol
+site/fonts/** whitespace=cr-at-eol
+site/data/*.json linguist-generated=true

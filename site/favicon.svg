@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Pine on the Baltic coast</title>
+  <clipPath id="edge"><rect width="64" height="64" rx="14"/></clipPath>
+  <g clip-path="url(#edge)">
+    <path fill="#fff3d6" d="M0 0h64v64H0z"/>
+    <circle fill="#f6ac36" cx="45" cy="19" r="10"/>
+    <path fill="#358a98" d="M0 36h64v28H0z"/>
+    <path fill="#fff3d6" d="M0 39C24 37 37 41 42 44C46 47 21 48 23 54C24 58 43 59 49 64H0z"/>
+    <path fill="#144b46" d="M0 37Q23 36 34 44C-1 51 18 61 30 64H0z"/>
+    <path fill="#144b46" d="M17 42v-9H6l9-13h-5L20 5l10 15h-5l9 13H23v9z"/>
+  </g>
+</svg>

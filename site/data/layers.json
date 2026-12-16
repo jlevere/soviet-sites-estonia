@@ -1,0 +1,8 @@
+[
+  {"id":"ortho", "label":"Orthophoto", "kind":"tms", "name":"foto@LEST", "ext":"jpg", "z":10, "on":true, "opacity":1},
+  {"id":"base", "label":"Base map", "kind":"tms", "name":"kaart@LEST", "ext":"jpg", "z":20, "on":false, "opacity":1},
+  {"id":"sar", "label":"SAR 2021", "kind":"radar", "z":25, "on":false, "opacity":0.8, "minZoom":8},
+  {"id":"relief", "label":"LiDAR relief", "kind":"tms", "name":"reljeef@LEST", "ext":"png", "z":30, "on":false, "opacity":0.8},
+  {"id":"o42", "label":"SK-42", "kind":"wms", "series":"o42", "z":40, "on":false, "opacity":0.65, "minZoom":11},
+  {"id":"c63", "label":"SK-63", "kind":"wms", "series":"c63", "z":50, "on":false, "opacity":0.65, "minZoom":11}
+]

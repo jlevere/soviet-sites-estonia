@@ -1,0 +1,15 @@
+{
+  "name": "Soviet Military Sites in Estonia",
+  "short_name": "Estonia map",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#ece6d6",
+  "theme_color": "#ece6d6",
+  "icons": [
+    { "src": "icons/map-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/map-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

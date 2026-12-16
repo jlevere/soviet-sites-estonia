@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Soviet Military Sites in Estonia</title>
+  <meta name="theme-color" content="#ece6d6">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="site.webmanifest">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="record.css">
+  <link rel="stylesheet" href="map.css">
+</head>
+<body>
+  <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="icon-fit" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="icon-filter" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></symbol>
+    <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="icon-link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4-2 3-3a4.95 4.95 0 0 1 7 7l-3 3m-5 3-3 3a4.95 4.95 0 0 1-7-7l3-3"/></symbol>
+  </svg>
+  <div class="masthead">
+    <a href="https://ohmic.contact/" aria-label="Back to the blog">J.Levere <span>///</span> Brooklyn <span>///</span> 2026</a>
+    <button type="button" id="theme"></button>
+  </div>
+  <header>
+    <h1>Soviet Military Sites <span>in Estonia</span></h1>
+    <nav aria-label="Main">
+      <a id="map-link" href="#map" aria-current="page">Map</a>
+      <a id="about-link" href="#about">About</a>
+    </nav>
+    <label class="language-control">
+      <select id="language" aria-label="Record language">
+        <option value="en">English</option>
+        <option value="et" lang="et">Eesti</option>
+        <option value="both">Both</option>
+      </select>
+    </label>
+  </header>
+  <main id="atlas">
+    <aside id="inventory-panel" aria-label="Inventory filters and results">
+      <div class="mobile-sheet-bar" aria-label="Map view controls">
+        <h2>Search &amp; filter</h2>
+        <button id="results-toggle" class="mobile-sheet-button" type="button" aria-controls="results" aria-expanded="false">
+          <span>Sites</span><strong id="mobile-result-count">0</strong>
+        </button>
+        <button id="filters-toggle" class="mobile-sheet-button" type="button" aria-controls="filters" aria-expanded="false">
+          <span>Search &amp; filter</span><strong id="mobile-filter-count" class="filter-count" hidden>0</strong>
+        </button>
+      </div>
+      <form id="filters" class="filters">
+        <label class="search"><svg aria-hidden="true"><use href="#icon-search"/></svg>
+          <input id="search" type="search" aria-label="Search sites" placeholder="Sites or units">
+        </label>
+        <button type="button" id="advanced-toggle" aria-controls="filter-options" aria-expanded="false">
+          <svg aria-hidden="true"><use href="#icon-filter"/></svg>Filters<span id="advanced-count"></span>
+        </button>
+        <div id="filter-options" hidden>
+          <div class="filter-grid">
+            <label>County<select id="county"><option value="">All counties</option></select></label>
+            <label>Site period<select id="era"><option value="">All periods</option></select></label>
+            <label>Condition (2018)<select id="condition"><option value="">Any</option></select></label>
+            <label>Use (2018)<select id="occupancy">
+              <option value="">Any</option><option value="ei">Unused</option><option value="jah">In use</option>
+            </select></label>
+            <label>Minimum buildings<input id="buildings" type="number" min="0" value="0"></label>
+            <label>Max. km from Tallinn<input id="distance" type="number" min="0" step="any" placeholder="e.g. 50"></label>
+            <label class="restriction-filter">Military restriction areas<select id="defence">
+              <option value="">Any</option><option value="inside">Inside a mapped area</option><option value="clear">Outside mapped areas</option>
+            </select></label>
+          </div>
+          <label class="check"><input id="observed" type="checkbox">Visited in person</label>
+          <label class="check"><input id="sources" type="checkbox">Two or more sources</label>
+          <label class="check"><input id="excerpts" type="checkbox">Has translated text</label>
+          <label class="check"><input id="photographed" type="checkbox">Has survey images</label>
+          <div class="filter-actions">
+            <button id="clear-filters" class="clear-filters" type="button" hidden>Reset filters</button>
+            <button id="show-filtered" type="submit">Show sites</button>
+          </div>
+        </div>
+      </form>
+      <section class="inventory-list" aria-label="Site results">
+        <div class="list-bar">
+          <div>
+            <div role="status"><p id="count">Loading sites…</p><span id="mapped-count" hidden></span></div>
+            <button id="period-toggle" type="button" hidden>Show all periods</button>
+          </div>
+          <label class="sort">
+            <select id="sort" aria-label="Sort sites">
+              <option value="register">Survey order</option>
+              <option value="photos">Most images</option>
+              <option value="name">Name A–Z</option>
+              <option value="county">County</option>
+            </select>
+          </label>
+        </div>
+        <div id="results" class="results"></div>
+      </section>
+      <button type="button" id="archive-open" aria-haspopup="dialog">
+        Browse the 1999 register
+      </button>
+    </aside>
+    <article id="detail" class="detail" aria-label="Selected record"></article>
+    <section class="map-column" aria-label="Site map">
+      <div id="map"></div>
+      <p id="locate-note" role="status" hidden></p>
+      <p id="map-status" role="status" hidden></p>
+      <p id="inventory-status" role="alert" hidden></p>
+    </section>
+  </main>
+  <article id="about" aria-labelledby="about-title" hidden>
+    <div class="reading-column">
+      <h1 id="about-title" tabindex="-1">Soviet Military Sites in Estonia</h1>
+
+      <figure>
+        <div class="comparison">
+          <img src="about/hara-aerial.png" data-caption="Hara harbour in an aerial photograph from Estonia’s Land and Spatial Development Board." loading="lazy" width="768" height="768" alt="Aerial view of Hara harbour, with boats moored along the smaller piers.">
+          <img src="about/hara-sk63.png" data-caption="Hara harbour on a 1984 Soviet topographic map (SK-63). Estonian Land and Spatial Development Board." loading="lazy" width="768" height="768" alt="The same shoreline and breakwater on a 1984 Soviet topographic map.">
+          <input id="hara-divider" type="range" value="50" aria-label="Percentage of the Soviet map shown over Hara harbour">
+        </div>
+        <figcaption><a href="#site=koond-031">Hara harbour</a> on a <a href="about/hara-sk63.png" target="_blank" rel="noopener">1984 Soviet topographic map</a> (SK-63, left) and in an <a href="about/hara-aerial.png" target="_blank" rel="noopener">aerial photograph</a> (right). The breakwater follows the same curve in both views. The pier branching off it is shorter in the photograph. Images from Estonia’s <a href="https://geoportaal.maaruum.ee/">Land and Spatial Development Board</a>.</figcaption>
+      </figure>
+
+      <h2>Three places to start</h2>
+      <div class="annotated">
+        <p>The map opens with 270 Soviet military sites in Estonia. The pins come from a 2018 heritage survey. I used older records, maps and photographs to piece together what stood at each site and what survived.</p>
+        <div role="note" aria-label="Sources" class="citation"><a href="sources/survey-2018.pdf#page=5" target="_blank" rel="noopener">2018 heritage survey, p. 5</a><span class="citation-hint">Hover over a dotted underline or tap it for an English summary.</span></div>
+      </div>
+      <ul class="starting-points">
+        <li><a href="#site=koond-323">Raadi airfield</a> · Trace the runway behind the Estonian National Museum in Tartu.</li>
+        <li><a href="#site=koond-034">Kupu</a> · Switch on LiDAR relief to see the earthworks under the trees.</li>
+        <li><a href="#site=koond-139">Ojaküla</a> · Browse the photographs of a border guard station on the island of Hiiumaa.</li>
+      </ul>
+
+      <h2>Why I made this map</h2>
+      <div class="annotated">
+        <p>I spent August 2026 in Estonia. Reading about Estonia’s Cold War history that summer made me want to visit some of the former Soviet military sites.</p>
+        <div role="note" aria-label="Author’s note" class="reflection">On 20 August, Estonia marked 35 years since it regained independence.</div>
+      </div>
+      <p>The difficulty was finding out where to go and what remained. Google Maps turned up few sites, and guided walks ran only occasionally. Some of the videos on YouTube were years old, with little indication of exactly where they’d been filmed.</p>
+      <p>The most useful sources answered different questions. A government order might say which unit had used a building. A heritage survey could put it on the map. A photograph might show that only the foundations were left. I wanted to bring those pieces together for each place.</p>
+
+      <h2>Soviet forces in Estonia</h2>
+
+      <h3 class="period"><span>1939–45</span> The first bases and the war</h3>
+
+      <p>Soviet troops arrived in October 1939 to establish naval and air bases. Within months, Soviet aircraft were flying from Estonia to bomb Finnish cities during the <a href="https://www.riigikogu.ee/wp-content/uploads/2014/11/Valge-Raamat.pdf#page=6">Winter War</a>. In June 1940 the Red Army occupied Estonia.</p>
+      <p>The Soviet Navy arrived on the Pakri Islands in October 1939. A year later, <a href="sources/raukas-9.pdf" target="_blank" rel="noopener">every islander had been evacuated</a>. Across the water in Paldiski, residents had to lease their buildings to the authorities for Soviet use.</p>
+
+      <figure>
+        <a href="about/leetse-manor.webp" target="_blank" rel="noopener"><img src="about/leetse-manor.webp" loading="lazy" width="750" height="449" alt="A fountain in the garden of Leetse Manor, with steps leading to the house."></a>
+        <figcaption>Leetse Manor on the Pakri Peninsula in the late 1930s, before the Soviet authorities took it over. Hella Kingu family archive, <a href="sources/raukas-9.pdf" target="_blank" rel="noopener">photo 3 in the Ministry of the Environment’s 1999 study</a>.</figcaption>
+      </figure>
+
+      <p>German forces drove the Red Army out in 1941. Soviet forces <a href="https://www.vm.ee/en/news/75-years-end-second-world-war">returned in 1944</a>. Estonia’s Foreign Ministry describes the nearly 47 years that followed as the <a href="https://moscow.mfa.ee/eesti-ja-venemaa-diplomaatiliste-suhete-ajajoon/#:~:text=The%20second%20Soviet%20occupation">second Soviet occupation</a>.</p>
+
+      <figure class="campaign">
+        <a href="about/baltic-1944.jpg" target="_blank" rel="noopener"><img src="about/baltic-1944.jpg" loading="lazy" width="1719" height="2563" alt="Soviet campaign map of the Baltic states with arrows across Estonia towards Tallinn and the western islands."></a>
+        <figcaption>The Baltic offensive, 14 September to 24 November 1944. In the upper third of the map, the red arrows trace the Soviet advance towards Tallinn and across to the islands. USSR Ministry of Defence, via <a href="https://commons.wikimedia.org/wiki/File:Прибалтийская_операция.jpg">Wikimedia Commons</a>.</figcaption>
+      </figure>
+
+      <figure>
+        <a href="about/hara-bay.jpg" target="_blank" rel="noopener"><img src="about/hara-bay.jpg" loading="lazy" width="884" height="764" alt="Hand-drawn military map of Hara Bay between the Juminda and Pärispea peninsulas."></a>
+        <figcaption>Hara Bay in December 1944. The site of the harbour in the opening photograph is on the western shore, near the head of the bay. Central Archives of the Russian Ministry of Defence, 217.1221.3992, sheet 2, reproduced by <a href="https://teejuht.esap.ee/pohja-eesti/militaarne-hara/">Jüri Pärn, figure 8</a>.</figcaption>
+      </figure>
+
+      <h3 class="period"><span>1950s</span> A new runway at Raadi</h3>
+
+      <p>In the 1950s the Soviet Air Force built a new runway at <a href="#site=koond-323">Raadi</a>, on the outskirts of Tartu. As the airfield grew into a base for long-range bombers, the Soviet authorities closed the city to foreign visitors. The Estonian National Museum now stands at the end of the old runway.</p>
+      <div class="annotated">
+        <p>Two regiments shared the runway. The 132nd flew <a href="https://en.wikipedia.org/wiki/Tupolev_Tu-16">Tupolev Tu-16K</a> and <a href="https://en.wikipedia.org/wiki/Tupolev_Tu-22M">Tu-22M3</a> bombers. The 196th carried cargo in <a href="https://en.wikipedia.org/wiki/Tupolev_Tu-4">Tu-4D</a>s, <a href="https://en.wikipedia.org/wiki/Antonov_An-12">Antonov An-12</a>s and <a href="https://en.wikipedia.org/wiki/Ilyushin_Il-76">Ilyushin Il-76MD</a>s.</p>
+        <div role="note" aria-label="Sources" class="citation"><button type="button" aria-controls="raadi-record" aria-haspopup="dialog">Raadi, ESAP TA-1070</button><br>Tu-16K until 1984, then Tu-22M3.<br>Tu-4D, 1958–61. An-12, 1961–79. Il-76MD followed.<br><a href="sources/raukas-21.pdf" target="_blank" rel="noopener">Raukas, 1999, p. 21</a></div>
+        <div role="note" aria-label="Author’s note" class="reflection">I lined up the photographs by eye, using the old runway here and the training hall at Paldiski. The roads still shift a little.</div>
+      </div>
+
+      <figure>
+        <div class="comparison">
+          <img src="about/raadi-ortho.webp" data-caption="The old runway at Raadi in a modern aerial photograph. Maa- ja Ruumiamet, via Fotoladu." loading="lazy" width="928" height="688" alt="Buildings, parked vehicles and streets along the same diagonal strip of concrete.">
+          <img src="about/raadi-1965.webp" data-caption="Seven aircraft along the runway at Raadi, 2 October 1965. USGS, Tartu scene, via Fotoladu." loading="lazy" width="928" height="688" alt="Seven aircraft in a row along the old runway at Raadi, with long shadows on the grass.">
+          <input id="raadi-divider" type="range" value="74" aria-label="Percentage of the 1965 satellite photograph shown over Raadi">
+        </div>
+        <figcaption>Seven aircraft stand along the old runway at Raadi. Drag the divider across the row to see what has been built there since. <a href="about/raadi-1965.webp" target="_blank" rel="noopener">2 October 1965</a> (left) and a <a href="about/raadi-ortho.webp" target="_blank" rel="noopener">modern aerial photograph</a> (right). USGS, Tartu scene, and Maa- ja Ruumiamet, via <a href="https://fotoladu.maaruum.ee/?basemap=ajaloolineSAT">Fotoladu</a>.</figcaption>
+      </figure>
+
+      <figure>
+        <a href="about/raadi.webp" target="_blank" rel="noopener"><img src="about/raadi.webp" loading="lazy" width="856" height="547" alt="A broad paved yard in front of the former headquarters at Raadi airfield."></a>
+        <figcaption>The former command building at Raadi. Anto Raukas photographed it for the Ministry of the Environment’s <a href="sources/raukas-28.pdf" target="_blank" rel="noopener">1999 study, page 28</a>.</figcaption>
+      </figure>
+
+      <h3 class="period"><span>1962–68</span> Submarine crews train on land</h3>
+
+      <p>In 1962 the Soviet authorities closed <a href="#site=koond-062">Paldiski</a> to civilian visitors. That year the navy began building a training centre for submarine crews. By June 1964 the <a href="https://db.esap.ee/object/hr-2550">first crew had arrived</a>.</p>
+
+      <figure>
+        <div class="comparison">
+          <img src="about/paldiski-ortho.webp" data-caption="The former training centre at Paldiski in a modern aerial photograph. Maa- ja Ruumiamet, via Fotoladu." loading="lazy" width="928" height="688" alt="A long narrow building in the clearing, with open ground where the surrounding buildings stood.">
+          <img src="about/paldiski-1965.webp" data-caption="The training centre at Paldiski under construction, 29 April 1965. USGS, Vasalemma scene, via Fotoladu." loading="lazy" width="928" height="688" alt="The training centre under construction at Paldiski, with roads and clusters of buildings in a forest clearing.">
+          <input id="paldiski-divider" type="range" value="60" aria-label="Percentage of the 1965 satellite photograph shown over Paldiski">
+        </div>
+        <figcaption>Paldiski, three years after construction began. Look for the long roof running diagonally through the middle of the clearing. <a href="about/paldiski-1965.webp" target="_blank" rel="noopener">29 April 1965</a> (left) and a <a href="about/paldiski-ortho.webp" target="_blank" rel="noopener">modern aerial photograph</a> (right). USGS, Vasalemma scene, and Maa- ja Ruumiamet, via <a href="https://fotoladu.maaruum.ee/?basemap=ajaloolineSAT">Fotoladu</a>.</figcaption>
+      </figure>
+
+      <p>Inside a hall more than 200 metres long, the navy built two full-scale submarine sections, each with a working nuclear reactor. The <a href="sources/raukas-68.pdf" target="_blank" rel="noopener">first began operating in 1968</a> and the second in 1983.</p>
+
+      <figure>
+        <a href="about/paldiski.jpg" target="_blank" rel="noopener"><img src="about/paldiski.jpg" loading="lazy" width="785" height="523" alt="Aerial view of the long white training hall at Paldiski, with the Baltic Sea beyond the trees."></a>
+        <figcaption>The submarine training centre at Paldiski. Remote Sensing Laboratory (EG&amp;G/EM, USA), reproduced in the 1999 study, <a href="sources/raukas-193.pdf" target="_blank" rel="noopener">plate XIII</a>.</figcaption>
+      </figure>
+
+      <h3 class="period"><span>1966</span> The harbour at Hara</h3>
+
+      <p>The long pier in the opening photograph was part of a naval facility that <a href="https://teejuht.esap.ee/pohja-eesti/militaarne-hara/">entered service in 1966</a>. Ships and submarines came to <a href="https://militaryheritagetourism.info/en/tours/sites/7?lang=en">Hara</a> for <a href="https://en.wikipedia.org/wiki/Degaussing">degaussing</a>, a process that reduced the magnetism of their steel hulls.</p>
+
+      <figure>
+        <a href="about/hara-1966.webp" target="_blank" rel="noopener"><img src="about/hara-1966.webp" loading="lazy" width="1024" height="768" alt="Black-and-white satellite view of two long parallel piers and a smaller jetty at Hara."></a>
+        <figcaption>Hara on 23 April 1966. The short jetty angling away from the shore reaches much farther into the bay than it does in the opening photograph. USGS, Loksa satellite image, via <a href="https://fotoladu.maaruum.ee/?basemap=ajaloolineSAT">Fotoladu</a>.</figcaption>
+      </figure>
+
+      <figure class="chart">
+        <a href="about/hara-chart.png" target="_blank" rel="noopener"><img src="about/hara-chart.png" loading="lazy" width="305" height="370" alt="Soviet nautical chart with the outline of the harbour and soundings in Hara Bay."></a>
+        <figcaption>Hara on a 1982 Soviet nautical chart. The numbers in the water mark depths. Maa-amet, reproduced by <a href="https://teejuht.esap.ee/pohja-eesti/militaarne-hara/">Jüri Pärn, figure 7</a>.</figcaption>
+      </figure>
+
+      <figure>
+        <a href="about/hara-2014.jpg" target="_blank" rel="noopener"><img src="about/hara-2014.jpg" loading="lazy" width="2400" height="1600" alt="The concrete pier at Hara and its reflection in the still water of the harbour."></a>
+        <figcaption>The pier at Hara seen from the shore, April 2014. <a href="https://db.esap.ee/object/hr-1690">Estonian Military History Database, HR-1690</a>.</figcaption>
+      </figure>
+
+      <h3 class="period"><span>1970–77</span> The move to Kiltsi</h3>
+
+      <div class="annotated">
+        <p>In 1970 the 425th Fighter Aviation Regiment moved from Lasnamäe in Tallinn to <a href="#site=koond-180">Kiltsi</a>, near Haapsalu. The pilots arrived with <a href="https://en.wikipedia.org/wiki/Mikoyan-Gurevich_MiG-19">MiG-19</a>s and later flew <a href="https://en.wikipedia.org/wiki/Mikoyan-Gurevich_MiG-23">MiG-23</a>s.</p>
+        <div role="note" aria-label="Sources" class="citation"><button type="button" aria-controls="kiltsi-record" aria-haspopup="dialog">Kiltsi, ESAP LA-0170</button><br>The MiG-23 arrived in 1977. The November 1990 inventory lists 38.<br><a href="sources/kiltsi-2.pdf" target="_blank" rel="noopener">2013 field survey, p. 2</a></div>
+      </div>
+      <figure class="portrait">
+        <a href="about/kiltsi-portrait.jpg" target="_blank" rel="noopener"><img src="about/kiltsi-portrait.jpg" loading="lazy" width="442" height="558" alt="An officer in a long coat poses beside an aircraft with a star on its nose."></a>
+        <figcaption>Captain G. A. Vasilyev of the 425th. The <a href="sources/kiltsi-61.pdf" target="_blank" rel="noopener">2013 survey</a> reproduces this undated portrait from an alumni forum. The authors were unsure whether it was taken at Kiltsi.</figcaption>
+      </figure>
+
+      <h3 class="period"><span>1978–88</span> Life at the island stations</h3>
+
+      <p>Estonia’s islands formed part of the Soviet Union’s western border. On Hiiumaa alone, the <a href="https://militaryheritagetourism.info/en/military/sites/view/193">11th Border Guard Detachment</a> had five stations in the last years of Soviet rule. The field reports include photographs of daily life at these posts, some preserved on veterans’ websites.</p>
+      <figure>
+        <div class="plate-pair">
+          <a href="about/korgessaare-phone.jpg" target="_blank" rel="noopener"><img src="about/korgessaare-phone.jpg" loading="lazy" width="886" height="591" alt="A guard in a fur hat answering the telephone at his desk."></a>
+          <a href="about/korgessaare-winter.jpg" target="_blank" rel="noopener"><img src="about/korgessaare-winter.jpg" loading="lazy" width="885" height="590" alt="Two guards in white walking along a snow-covered forest road."></a>
+        </div>
+        <figcaption>On duty at <a href="#site=koond-136">Kõrgessaare</a>, Hiiumaa, 1978. Leonid Spassov, reproduced in the <a href="sources/korgessaare-100.pdf" target="_blank" rel="noopener">2016 survey, photos 174–175</a>.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="plate-pair">
+          <a href="about/korgessaare-watch.jpg" target="_blank" rel="noopener"><img src="about/korgessaare-watch.jpg" data-caption="Kuznetsov and Gogolev on duty at Kõrgessaare. Leonid Spassov’s photograph appeared in Nõukogude Hiiumaa on 23 February 1978." loading="lazy" width="886" height="1328" alt="Two guards in white standing in the snow, one looking through binoculars."></a>
+          <a href="about/korgessaare-dog.jpg" target="_blank" rel="noopener"><img src="about/korgessaare-dog.jpg" data-caption="A guard and his dog at Kõrgessaare, Hiiumaa, 1978. Photograph by Leonid Spassov." loading="lazy" width="886" height="1329" alt="A guard and a dog looking at one another on a snowy path among pines."></a>
+        </div>
+        <figcaption>Leonid Spassov also photographed <a href="sources/korgessaare-101.pdf" target="_blank" rel="noopener">Kuznetsov and Gogolev</a> on duty and a <a href="sources/korgessaare-102.pdf" target="_blank" rel="noopener">guard with his dog</a>. The photograph of the two men appeared in the local newspaper <i lang="et">Nõukogude Hiiumaa</i> on 23 February 1978.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="plate-pair">
+          <a href="about/kargi-volleyball.jpg" target="_blank" rel="noopener"><img src="about/kargi-volleyball.jpg" data-caption="The volleyball team at Kargi, Saaremaa, 1979. From pogran-zastava.ru, reproduced in the Kargi field survey." loading="lazy" width="425" height="284" alt="Six members of the Kargi volleyball team on the parade ground in front of their station."></a>
+          <a href="about/ojakyla-guards.jpg" target="_blank" rel="noopener"><img src="about/ojakyla-guards.jpg" data-caption="Border guards at Ojaküla, Hiiumaa, 1986–88. From pogran-zastava.ru, reproduced in the Ojaküla field survey." loading="lazy" width="616" height="384" alt="Border guards posing on the steps of the main building at Ojaküla."></a>
+        </div>
+        <figcaption>The volleyball team at <a href="#site=koond-277">Kargi</a>, Saaremaa, in <a href="sources/kargi-13.pdf" target="_blank" rel="noopener">1979</a> and border guards at <a href="#site=koond-139">Ojaküla</a>, Hiiumaa, in <a href="sources/ojakyla-33.pdf" target="_blank" rel="noopener">1986–88</a>. Both photographs come from pogran-zastava.ru, via the field surveys.</figcaption>
+      </figure>
+
+      <h3 class="period"><span>1988–95</span> The withdrawal</h3>
+
+      <div class="annotated">
+        <p>In December 1987 the United States and the Soviet Union signed the <a href="https://en.wikipedia.org/wiki/Intermediate-Range_Nuclear_Forces_Treaty">Intermediate-Range Nuclear Forces Treaty</a>. Under the agreement, the Soviet military withdrew its missiles from <a href="#site=koond-347">Sänna</a> and <a href="#site=koond-345">Nursipalu</a> in southern Estonia in 1988. An air defence training regiment moved into the Sänna barracks and stayed until 1992.</p>
+        <div role="note" aria-label="Sources" class="citation"><button type="button" aria-controls="sanna-record" aria-haspopup="dialog">Sänna, ESAP VR-0280</button><br><a href="https://treaties.un.org/Pages/showDetails.aspx?objid=08000002800bbb6f">UN treaty record</a></div>
+      </div>
+
+      <div class="annotated">
+        <p>At Paldiski, a safety review after the Chernobyl disaster led the navy to shut down both reactors in 1989. The closure was meant to be temporary. Neither reactor ran again, though crew training continued until 1993.</p>
+        <div role="note" aria-label="Sources" class="citation"><button type="button" aria-controls="paldiski-record" aria-haspopup="dialog">A.L.A.R.A., site history</button><br><a href="sources/raukas-68.pdf" target="_blank" rel="noopener">Raukas, 1999, p. 68</a></div>
+      </div>
+
+      <p>Estonia <a href="https://www.riigikogu.ee/pressiteated/taasiseseisvumine/">restored its independence</a> on 20 August 1991. Russian forces left <a href="https://db.esap.ee/object/ta-1070">Raadi in 1992</a>. Two summers later, photographer Albert Truuväärt followed the departure of troops by land and sea.</p>
+
+      <figure>
+        <a href="about/efa-267259.webp" target="_blank" rel="noopener"><img src="about/efa-267259.webp" loading="lazy" width="1500" height="1000" alt="A man watches as trucks are secured on railway wagons at Klooga."></a>
+        <figcaption>Loading the train at Klooga, July 1994. Albert Truuväärt, <a href="https://blog.ra.ee/vaba-riigi-tulek/">National Archives of Estonia</a>, EFA.204.0.267259.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="plate-pair">
+          <a href="about/efa-267272.webp" target="_blank" rel="noopener"><img src="about/efa-267272.webp" data-caption="An inspection before departure, July 1994. Albert Truuväärt, National Archives of Estonia, EFA.204.0.267272." loading="lazy" width="1500" height="1000" alt="Two men walking down the line of vehicles before departure."></a>
+          <a href="about/efa-267265.webp" target="_blank" rel="noopener"><img src="about/efa-267265.webp" data-caption="A train ready to leave, August 1994. Albert Truuväärt, National Archives of Estonia, EFA.204.0.267265." loading="lazy" width="1500" height="1000" alt="A train loaded with vehicles stretches into the distance."></a>
+        </div>
+        <figcaption>An inspection in July and a train ready to leave in August 1994. Albert Truuväärt, <a href="https://blog.ra.ee/vaba-riigi-tulek/">National Archives of Estonia</a>, EFA.204.0.267272 and 267265.</figcaption>
+      </figure>
+
+      <figure class="quayside">
+        <a href="about/efa-267193.webp" target="_blank" rel="noopener"><img src="about/efa-267193.webp" loading="lazy" width="2250" height="1500" alt="Vehicles waiting on the quayside in front of a ship at Paldiski."></a>
+        <figcaption>Leaving by sea from Paldiski, August 1994. Albert Truuväärt, <a href="https://blog.ra.ee/vaba-riigi-tulek/">National Archives of Estonia</a>, EFA.204.0.267193.</figcaption>
+      </figure>
+
+      <p>Russia completed the <a href="https://vm.ee/en/news/25th-anniversary-withdrawal-russian-troops-estonia-will-be-celebrated-fireworks-tallinn">military withdrawal</a> on 31 August 1994. The former submarine training centre at Paldiski remained in Russian hands for another year. Estonia took it over on <a href="https://alara.ee/en/objects/paldiski/">26 September 1995</a>.</p>
+
+      <figure>
+        <div class="plate-pair">
+          <a href="about/paldiski-1994.jpg" target="_blank" rel="noopener"><img src="about/paldiski-1994.jpg" data-caption="Outside the fence at Paldiski in 1994. National Archives of Estonia, EFA.204.0.268424, via ESAP HR-2550." loading="lazy" width="800" height="558" alt="The training hall seen from beyond the fence in 1994."></a>
+          <a href="about/paldiski-1995.jpg" target="_blank" rel="noopener"><img src="about/paldiski-1995.jpg" data-caption="Inside the training hall at Paldiski in 1995. National Archives of Estonia, EFA.204.0.268877, via ESAP HR-2550." loading="lazy" width="800" height="558" alt="A curved steel section inside the training hall, with people on the walkway at right."></a>
+        </div>
+        <figcaption>Outside the fence at Paldiski in 1994 and inside the training hall in 1995. National Archives of Estonia, EFA.204.0.268424 and 268877, via <a href="https://db.esap.ee/object/hr-2550">ESAP HR-2550</a>.</figcaption>
+      </figure>
+
+      <h2>What the cleanup crews found</h2>
+      <p>At Paldiski, the navy handed over the training hall with radioactive waste still on site. At airfields across Estonia, fuel had seeped into the ground for years. The people taking over these properties had to work out what was in the soil, the water and the buildings.</p>
+      <p>In 1999, Estonia’s Ministry of the Environment published a study of the cleanup. Tucked into the back was a list of former military properties, arranged by county. Many entries give a village, a unit number and an area in hectares. This is the <strong>1999 register</strong> I used for the map.</p>
+
+      <figure class="documents">
+        <div class="plate-pair">
+          <a href="about/raukas-1999.jpg" target="_blank" rel="noopener"><img src="about/raukas-1999.jpg" data-caption="Cover of the Ministry of the Environment’s study of military pollution and cleanup. Edited by Anto Raukas, Tallinn, 1999." loading="lazy" width="672" height="950" alt="Blue cover of Endise Nõukogude Liidu sõjaväe jääkreostus ja selle likvideerimine."></a>
+          <a href="about/annex-2.jpg" target="_blank" rel="noopener"><img src="about/annex-2.jpg" data-caption="The first page of the register lists sites in Harju County. Anto Raukas, ed., 1999, Annex 2, p. 133." loading="lazy" width="1357" height="1920" alt="First page of Annex 2 listing sites in Harju County, including Humala under code 9005."></a>
+        </div>
+        <figcaption>Anto Raukas, ed., <a href="https://www.digar.ee/arhiiv/et/download/116553#page=1"><i lang="et">Endise Nõukogude Liidu sõjaväe jääkreostus ja selle likvideerimine</i></a> (Tallinn, 1999). Cover and opening page of <a href="sources/raukas-133.pdf" target="_blank" rel="noopener">Annex 2, page 133</a>.</figcaption>
+      </figure>
+
+      <p>At Raadi, the researchers mapped the sources of contamination across the airfield. The small bays that curve around the top of the plan were parking spaces for aircraft. The word <i lang="et">kütusehoidla</i> marks a fuel depot.</p>
+
+      <figure>
+        <a href="about/raadi-plan.png" target="_blank" rel="noopener"><img src="about/raadi-plan.png" loading="lazy" width="1995" height="1145" alt="Plan of Raadi airfield showing fuel stores, workshops and aircraft parking areas, with a 500-metre scale."></a>
+        <figcaption>Raadi airfield, Tartu. <a href="sources/raukas-28.pdf" target="_blank" rel="noopener">Figure 10, page 28</a> of the 1999 study.</figcaption>
+      </figure>
+
+      <p>At Paralepa, another name for <a href="#site=koond-180">Kiltsi airfield</a>, the first inspections identified <a href="sources/raukas-33.pdf" target="_blank" rel="noopener">425 separate pollution hotspots</a>. Leaks from tanks and pipes had contaminated nearly four hectares around the main fuel depot alone.</p>
+
+      <figure>
+        <div class="plate-pair">
+          <a href="about/paralepa-soil.jpg" target="_blank" rel="noopener"><img src="about/paralepa-soil.jpg" data-caption="Oil-stained soil at the main fuel depot at Paralepa. Tõnis Meriste, plate III." loading="lazy" width="785" height="523" alt="Black streaks of oil in the exposed soil around the main fuel depot."></a>
+          <a href="about/paralepa-tank.jpg" target="_blank" rel="noopener"><img src="about/paralepa-tank.jpg" data-caption="The site of a 200-cubic-metre fuel tank at Paralepa. Tõnis Meriste, plate III." loading="lazy" width="785" height="523" alt="A pool of brown water in an excavation beside the remains of the fuel depot."></a>
+        </div>
+        <figcaption>Oil-stained soil and the site of a 200-cubic-metre fuel tank at Paralepa. Tõnis Meriste, <a href="sources/raukas-183.pdf" target="_blank" rel="noopener">plate III</a>.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="plate-pair">
+          <a href="about/keila-joa-store.jpg" target="_blank" rel="noopener"><img src="about/keila-joa-store.jpg" data-caption="The chemical store at Keila-Joa after the troops left. Toomas Lambut, plate IX." loading="lazy" width="785" height="523" alt="Torn bags, broken containers and spilled chemicals in the abandoned store."></a>
+          <a href="about/keila-joa-water.jpg" target="_blank" rel="noopener"><img src="about/keila-joa-water.jpg" data-caption="Contaminated groundwater at Keila-Joa. Toomas Lambut, plate VII." loading="lazy" width="785" height="523" alt="Green water and white foam in a ditch between banks of grass."></a>
+        </div>
+        <figcaption>At <a href="#site=koond-005">Keila-Joa</a>, Toomas Lambut photographed the <a href="sources/raukas-189.pdf" target="_blank" rel="noopener">chemical store</a> after the troops left and <a href="sources/raukas-187.pdf" target="_blank" rel="noopener">contaminated groundwater</a>. Plates IX and VII.</figcaption>
+      </figure>
+
+      <p>In Tallinn, the inventory of waste at the Tondi barracks ran to <a href="sources/raukas-80.pdf" target="_blank" rel="noopener">360 locations</a>. The largest item by weight was sewage. The report put the total at 25,000 tonnes.</p>
+
+      <figure>
+        <div class="plate-pair">
+          <a href="about/tondi-barracks.jpg" target="_blank" rel="noopener"><img src="about/tondi-barracks.jpg" data-caption="Chemicals left in a storeroom at Tondi barracks. Toomas Lambut, plate XIV." loading="lazy" width="785" height="523" alt="Bright yellow and blue chemical spills among debris on the floor of the barracks."></a>
+          <a href="about/tondi-flood.jpg" target="_blank" rel="noopener"><img src="about/tondi-flood.jpg" data-caption="Flooding at Tondi barracks, where water and sewer pipes repeatedly failed. Toomas Lambut, plate XIV." loading="lazy" width="785" height="523" alt="Floodwater reaches the doorways of low buildings at Tondi."></a>
+        </div>
+        <figcaption>Tondi barracks. Chemicals left in a storeroom and flooding on the grounds, where water and sewer pipes repeatedly failed. Toomas Lambut, <a href="sources/raukas-194.pdf" target="_blank" rel="noopener">plate XIV</a>.</figcaption>
+      </figure>
+
+      <h3>Radioactive waste at Paldiski</h3>
+      <p>Russia shipped the reactor fuel back in 1994. When Estonia took over the training centre the following September, the navy had left behind <a href="sources/raukas-69.pdf" target="_blank" rel="noopener">solid and liquid radioactive waste</a>. Among the low- and intermediate-level waste, the cleanup team found 20 highly radioactive control rods from the reactors.</p>
+      <figure>
+        <div class="plate-pair">
+          <a href="about/paldiski-construction.jpg" target="_blank" rel="noopener"><img src="about/paldiski-construction.jpg" data-caption="Building a concrete enclosure around the second reactor compartment at Paldiski in 1995. Laurent Antonel and colleagues, 2002, figure 2." loading="lazy" width="386" height="241" alt="A man stands on a gallery overlooking the curved enclosure under construction in the training hall."></a>
+          <a href="about/paldiski-cover.webp" target="_blank" rel="noopener"><img src="about/paldiski-cover.webp" data-caption="A completed concrete enclosure inside the training hall at Paldiski. Henno Putnik, 1999, photo 17." loading="lazy" width="828" height="531" alt="The completed concrete cover inside the training hall at Paldiski."></a>
+        </div>
+        <figcaption>Building a concrete enclosure around the second reactor compartment in 1995. The second photograph shows one of the completed enclosures. Laurent Antonel and colleagues, <a href="sources/paldiski-2002-2.pdf" target="_blank" rel="noopener">2002, figure 2</a>, and Henno Putnik, <a href="sources/raukas-69.pdf" target="_blank" rel="noopener">1999, photo 17</a>.</figcaption>
+      </figure>
+      <p>In 1997 a new <a href="sources/raukas-70.pdf" target="_blank" rel="noopener">interim waste store</a> opened inside the training hall. By the time the 1999 study went to press, waste occupied 110 of its 720 container spaces.</p>
+
+      <h2>The field surveys of 2013–18</h2>
+      <p>The register could tell me that a base had once occupied several hectares in a village. To find out what was still there, I turned to researchers who had walked the grounds two decades after the withdrawal. The <a href="https://www.mil.hiiumaa.ee/xx/">field reports</a> include site plans, photographs and the names of the units once stationed there. The map draws on 93 reports by Ain Tähiste, Mart Mõniste and Jüri Pärn.</p>
+      <p>On a 1984 map of Hiiumaa, a bend in the road at Ojaküla is labelled <i lang="ru">база отдыха</i> (recreation centre). When Tähiste and Mõniste visited on 2 November 2016, they photographed the barracks of the 11th Border Guard Detachment’s fourth station.</p>
+
+      <figure>
+        <a href="about/ojakyla.jpg" target="_blank" rel="noopener"><img src="about/ojakyla.jpg" loading="lazy" width="885" height="635" alt="A long, empty barracks building in the snow, seen from the gate."></a>
+        <figcaption>The main building at <a href="#site=koond-139">Ojaküla border guard station</a>. <a href="sources/ojakyla-11.pdf" target="_blank" rel="noopener">Mart Mõniste, 2 November 2016</a>.</figcaption>
+      </figure>
+
+      <p>Follow that bend in the road from the old map to the aerial photo. The long roof just below the bend belongs to the building in the photograph.</p>
+      <figure>
+        <div class="plate-pair">
+          <a href="about/ojakyla-1984.jpg" target="_blank" rel="noopener"><img src="about/ojakyla-1984.jpg" data-caption="Ojaküla on a 1984 map. The red circle marks the bend in the road by the border guard station." loading="lazy" width="885" height="559" alt="The 1984 map with a red circle around the bend in the road."></a>
+          <a href="about/ojakyla-plan.jpg" target="_blank" rel="noopener"><img src="about/ojakyla-plan.jpg" data-caption="The survey team’s plan of Ojaküla. The barracks are marked 1, the garage 3 and the kennel 7." loading="lazy" width="885" height="559" alt="An aerial photograph of the same bend with the barracks numbered 1."></a>
+        </div>
+        <figcaption>Ojaküla on the <a href="sources/ojakyla-5.pdf" target="_blank" rel="noopener">1984 map</a> and in the <a href="sources/ojakyla-10.pdf" target="_blank" rel="noopener">survey team’s plan</a>. The barracks are marked 1, the garage 3 and the kennel 7. Open either image for a closer look.</figcaption>
+      </figure>
+
+      <p>According to <a href="sources/ojakyla-2.pdf" target="_blank" rel="noopener">their report</a>, the Soviet border guards left Hiiumaa on 19 September 1992. Estonian guards used the station until 1994. The <a href="https://ais.ra.ee/et/description-unit/view?id=110560000434">catalogue entry for Hiiumaa</a> (ERA.5274.1.430) lists 18 sheets of handover papers dated 7–8 October 1992. The dates fit, but the catalogue gives no indication whether the papers cover Ojaküla.</p>
+
+      <h2>Where the pins come from</h2>
+      <div class="annotated">
+        <p>The coordinates on this map come from a national survey the Estonian Heritage Society carried out for the Ministry of Culture in 2017–18. The team wanted to know which military buildings from the 19th and 20th centuries might merit protection or find a new use. They excluded sites already under protection, along with battlefields, cemeteries and many smaller structures.</p>
+        <div role="note" aria-label="Sources" class="citation">Estonian Heritage Society<br><a href="sources/survey-2018.pdf#page=4" target="_blank" rel="noopener">Survey aims, p. 4</a><br><a href="sources/survey-2018.pdf#page=5" target="_blank" rel="noopener">Method, p. 5</a><br><a href="sources/survey-2018.xlsx" download>Site list (XLSX)</a></div>
+      </div>
+      <p>The researchers checked earlier reports and archival records against a list from the National Heritage Board. Their spreadsheet groups 3,386 buildings and other structures into 349 sites. An airfield with its runways and taxiways can count as a single site.</p>
+      <p>The spreadsheet gives coordinates for 348 sites. Each pin marks roughly the centre of a site. A dashed outline marks the 12 locations the researchers specifically flagged as approximate. One site, <a href="#site=koond-099">Kalaranna (Patarei)</a>, has no coordinates and appears only in the list.</p>
+      <p>The map opens with the 270 Soviet sites. Choose <strong>Show all periods</strong> to see the other 79. The survey groups 51 under Tsarist Russia, 23 under the Estonian Republic and 5 under Germany. Each site keeps its number from the survey.</p>
+      <p>At Humala, three sites from two periods share the same village name. The Soviet military had a <a href="#site=koond-002">command and communications centre</a> and a <a href="#site=koond-003">radio transmitting centre</a> there. The third site is part of <a href="#site=koond-010">Peter the Great’s Naval Fortress</a> and dates to the Tsarist period.</p>
+
+      <figure>
+        <div class="plate-pair">
+          <a href="about/humala-plan.jpg" target="_blank" rel="noopener"><img src="about/humala-plan.jpg" data-caption="The blocked road at Humala is number 1 on the survey team’s plan." loading="lazy" width="885" height="565" alt="Numbered site plan of Humala with 1 on the road at lower left."></a>
+          <a href="about/humala.jpg" target="_blank" rel="noopener"><img src="about/humala.jpg" data-caption="The blocked entrance at Humala. Photograph by Mart Mõniste, 11 December 2013." loading="lazy" width="886" height="591" alt="Concrete blocks across a snowy road with a person walking beyond them."></a>
+        </div>
+        <figcaption>The blocked road at Humala is number 1 on the <a href="sources/humala-4.pdf" target="_blank" rel="noopener">site plan</a>. Photograph by <a href="sources/humala-5.pdf" target="_blank" rel="noopener">Mart Mõniste, 11 December 2013</a>.</figcaption>
+      </figure>
+
+      <h2>Matching the 1999 register to the survey</h2>
+      <p>I could link 95 of the 870 register entries to 93 survey sites. Several entries can refer to different parts of one site. You can <button type="button" data-register-code="" aria-haspopup="dialog">search the other 775</button> and open the original pages.</p>
+      <p>I transcribed the scanned tables and linked each entry to the page it came from. Place names and municipal boundaries had changed, so I also compared the descriptions, unit numbers and land areas.</p>
+      <p>At <strong>Humala</strong>, <button type="button" id="about-register" data-register-code="9005" aria-haspopup="dialog">entry 9005</button> lists unit 03115 and an area of 63.92 hectares. Of the village’s two Soviet sites, only <a href="#site=koond-002">site 002</a> fits the register’s description of a command centre.</p>
+      <p>At <strong>Leesi</strong>, the register lists a <button type="button" data-register-code="5075" aria-haspopup="dialog">5.6-hectare border guard station</button>. The survey gives coordinates for an <a href="#site=koond-035">observation post</a> in the same village. The reports leave open whether the two belonged to the same compound. The pin marks the observation post. The station’s exact location remains uncertain.</p>
+      <p>I also checked 290 place descriptions against Estonia’s address database. That narrowed 127 down to a settlement and three to a street. I left those results off the map because none identified a specific property.</p>
+
+      <h3>When two records agree</h3>
+
+      <div class="annotated">
+        <p>To check the register, I went back to the orders that transferred military property to Estonian institutions. Six orders published in the official gazette, <i lang="et">Riigi Teataja</i>, in 1994 and 1995 yielded 92 entries. One entry could cover several buildings. In March 1994, for example, the government assigned two former air defence residences on Ruhnu to the Ministry of the Interior for the border guard.</p>
+        <div role="note" aria-label="Sources" class="citation"><i lang="et">Riigi Teataja</i><br><button type="button" aria-controls="ruhnu-order" aria-haspopup="dialog">Order 128-k, 1 March 1994</button><br><button type="button" aria-controls="transfer-entries" aria-haspopup="dialog">All 92 property entries</button></div>
+      </div>
+
+      <div class="annotated">
+        <p>Of those 92 entries, 49 give a military unit number. At <button type="button" data-register-code="3462" aria-haspopup="dialog">Kogula</button> on Saaremaa, the December 1995 order and register entry 3462 both name <button type="button" data-register-code="10717" aria-haspopup="dialog">unit 10717</button> and describe a reserve airfield. Neither gives coordinates.</p>
+        <div role="note" aria-label="Sources" class="citation"><i lang="et">Riigi Teataja</i><br><button type="button" aria-controls="kogula-order" aria-haspopup="dialog">Order 1104-k, 29 Dec 1995</button><br><a href="sources/raukas-144.pdf" target="_blank" rel="noopener">1999 register, p. 144</a></div>
+      </div>
+      <p>The same number appears in the register beside a warehouse at Hara and naval facilities at Paldiski. I couldn’t establish why all three shared a number. At Kogula, the place and the description mattered as much as the number.</p>
+
+      <h2>Could property records fill the gaps?</h2>
+      <p>What would it take to locate the station at Leesi? When Soviet units needed land, they wrote to Estonia’s civilian authorities. Sometimes the paperwork went as far as naming individual plots.</p>
+      <p>In his survey of Muraste, Jüri Pärn reproduced a map and a land register from 1950. Both show a plot in the village of Ilmandu. Four years later, the same plot number appears on a new plan.</p>
+      <figure>
+        <a href="about/muraste-1950.jpg" target="_blank" rel="noopener"><img src="about/muraste-1950.jpg" data-caption="Plot 144 at Ilmandu on the 1950 land allocation map. National Archives of Estonia, ERA.R-1.16.76, reproduced in Jüri Pärn’s Muraste report, p. 12." loading="lazy" width="661" height="238" alt="Map with red circles and handwritten plot numbers west of Tallinn, including 144."></a>
+        <a href="about/muraste-1950-note.jpg" target="_blank" rel="noopener"><img class="document-note" src="about/muraste-1950-note.jpg" data-caption="The 1950 register lists hayfield and pasture for plot 144 at Ilmandu. National Archives of Estonia, ERA.R-1.16.76, reproduced in Jüri Pärn’s Muraste report, p. 12." loading="lazy" width="1075" height="191" alt="Typewritten Russian entry for plot 144, with separate areas for hay and pasture."></a>
+        <figcaption>In 1950 the border guards’ land at Ilmandu included a hayfield and pasture. The handwritten number on the map and the typed entry below it both refer to plot 144. National Archives of Estonia, ERA.R-1.16.76, folios 246v–247 and 251, reproduced in <a href="sources/muraste-12.pdf" target="_blank" rel="noopener">Jüri Pärn’s Muraste report, p. 12</a>.</figcaption>
+      </figure>
+
+      <figure>
+        <a href="about/muraste-1954.jpg" target="_blank" rel="noopener"><img src="about/muraste-1954.jpg" loading="lazy" width="819" height="705" alt="A hand-drawn parcel plan with red boundaries around three pieces of land and a table of areas."></a>
+        <figcaption>Plot 144 appears again in this plan of 3 March 1954. The boundaries and areas differ from the 1950 record. National Archives of Estonia, ERA.R-1.16.118, folio 161. Reproduced in <a href="sources/muraste-12.pdf" target="_blank" rel="noopener">Pärn’s report, figure 18</a>.</figcaption>
+      </figure>
+
+      <div class="annotated">
+        <p>The National Archives catalogue lists military land allocations in Tartu district in 1970, 1974 and 1980, and 21 volumes of handover papers from 1991–94 in Tallinn. I could check their titles and dates, but the files had no online scans.</p>
+        <div role="note" aria-label="Sources" class="citation"><button type="button" aria-controls="archive-records" aria-haspopup="dialog">National Archives of Estonia</button><br>Tartu and Tallinn, 1970–97.<br>A <a href="https://ais.ra.ee/et/description-unit/view?id=110702570686">1945 Baltic Fleet file</a> had scans behind a login. I used the catalogue entry alone.</div>
+        <div role="note" aria-label="Author’s note" class="reflection">I don’t read or speak Estonian, so I worked from scans and texts I could translate. I didn’t visit the reading rooms or order copies.</div>
+      </div>
+
+      <div class="annotated">
+        <p>At Leesi, I’d look for the names on the handover papers in later property disputes. A court file might quote the original order and give a parcel number. Then I could compare the boundaries on a map with the 5.6 hectares in the register. I haven’t been able to check the case files systematically in Estonia or Russia, so the station’s location is still an open question.</p>
+        <div role="note" aria-label="Author’s note" class="reflection">Internet restrictions during Russia’s war against Ukraine kept me from searching several large Russian public archives. I don’t know what I might have found there.</div>
+      </div>
+
+      <h2>Under the trees at Kupu</h2>
+      <p>Kupu was one of the places I went to see. Even knowing where to look, I could barely make out the earthworks in the aerial photograph. The trees hide the ground on both sides of the track.</p>
+      <p>Estonia’s Land and Spatial Development Board uses <a href="https://geoportaal.maaruum.ee/eng/spatial-data/elevation-data/download-elevation-data-p664.html">airborne laser measurements</a> (<a href="https://en.wikipedia.org/wiki/Lidar">LiDAR</a>) to model the ground beneath the canopy. Drag the divider to the right and the curved banks come into view.</p>
+      <figure>
+        <div class="comparison">
+          <img src="about/kupu-aerial.svg" data-caption="Aerial photograph of Kupu, Harju County. The view covers a 375-metre square. Maa- ja Ruumiamet." loading="lazy" width="768" height="768" alt="Trees and patches of open ground around a narrow track at Kupu.">
+          <img src="about/kupu-relief.png" data-caption="LiDAR relief at Kupu, Harju County, from 2020 and 2024. The view covers a 375-metre square. Maa- ja Ruumiamet." loading="lazy" width="768" height="768" alt="Shaded terrain showing a series of curved banks on either side of the track.">
+          <input id="kupu-divider" type="range" value="50" aria-label="Percentage of LiDAR relief shown over Kupu">
+        </div>
+        <figcaption><a href="about/kupu-relief.png" target="_blank" rel="noopener">LiDAR relief</a> (2020 and 2024) and <a href="about/kupu-aerial.svg" target="_blank" rel="noopener">aerial photograph</a> of Kupu, Harju County. Each side covers the same 375-metre square. Maa- ja Ruumiamet.</figcaption>
+      </figure>
+      <p>The <a href="sources/raukas-134.pdf" target="_blank" rel="noopener">1999 register</a> lists the former air defence base as Kahala (Kupu), entry 6053. Other records use Kuusalu, the name of the municipality.</p>
+      <p>In their <a href="sources/kupu-2.pdf" target="_blank" rel="noopener">2018 survey</a>, Ain Tähiste and Mart Mõniste describe one of the demolished buildings as a <i lang="et">tuumalõhkepeade hoidla</i>, a store for nuclear warheads. The report describes the building’s purpose but leaves open whether it ever held warheads.</p>
+      <figure>
+        <div class="plate-pair">
+          <a href="about/kupu-2017-bank.jpg" target="_blank" rel="noopener"><img src="about/kupu-2017-bank.jpg" loading="lazy" width="1179" height="786" alt="A long hollow in a grassy bank among pine trees at Kupu."></a>
+          <a href="about/kupu-2017-ruins.jpg" target="_blank" rel="noopener"><img src="about/kupu-2017-ruins.jpg" loading="lazy" width="1179" height="786" alt="Two ruined walls emerging from the earth at the edge of the forest."></a>
+        </div>
+        <figcaption>What remained of the store when Mart Mõniste visited Kupu on 5 April 2017. <a href="sources/kupu-103.pdf" target="_blank" rel="noopener">Survey photographs 177–178</a>.</figcaption>
+      </figure>
+
+      <p>I’d set out to find places I could still visit. At Kupu, the walls have mostly gone, but the shape of the base is still there in the ground. <a href="#site=koond-034">Open Kupu on the map</a> to follow the banks beyond the edge of the photograph.</p>
+
+      <h2 class="reference-heading">Using the map</h2>
+      <h3>Reading a site entry</h3>
+      <div class="annotated">
+        <p>The condition and use fields reflect what the researchers knew when they compiled the 2018 survey. In aerial photographs, <a href="#site=koond-293">Oriküla</a> and <a href="#site=koond-304">Tagaranna</a> on Saaremaa looked better preserved than Türisalu near Tallinn. I’d need to compare more sites to know whether that difference holds across the islands and the mainland.</p>
+        <div role="note" aria-label="Author’s note" class="reflection">At <a href="#site=koond-005">Türisalu</a> in August 2026, I found only earth mounds where the buildings had stood.</div>
+      </div>
+      <p>Where I could match a site to the <a href="https://db.esap.ee/list/object">Estonian Military History Database</a>, I included a link labelled ESAP. These records often have their own photographs and references.</p>
+      <p>All 349 sites have English names. Of the 270 Soviet sites, 150 have translated survey text, including 56 with a history section. Some excerpts are just a brief note on the condition or use of a building.</p>
+      <p>Choose <strong>Has translated text</strong> in the map filters, or read the history of <a href="#site=koond-139">Ojaküla</a>. Select <strong>Both</strong> at the top of the map to compare the machine-assisted translation with the Estonian original.</p>
+      <h3>Aerial photographs, relief and radar</h3>
+      <p>The Land and Spatial Development Board’s <strong>Base map</strong> shows roads, buildings and place names. The <a href="https://geoportaal.maaruum.ee/eng/spatial-data/orthophotos-p309.html">orthophoto</a> is an aerial photograph corrected to line up with the map. Photography dates vary across Estonia.</p>
+      <p>To compare the terrain with the aerial photograph, open <strong>Layers</strong> and turn on <strong>LiDAR relief</strong>. Lower the opacity to see the trees and roads through the shading.</p>
+      <p>The <strong>SAR 2021</strong> layer combines a year of <a href="https://en.wikipedia.org/wiki/Synthetic-aperture_radar">synthetic aperture radar</a> measurements from the <a href="https://en.wikipedia.org/wiki/Sentinel-1">Sentinel-1</a> satellites. Its colours reflect how different surfaces scattered the radar signal. At 10 metres per pixel, it’s better suited to the wider landscape than individual earthworks.</p>
+      <p class="source-credit"><a href="https://esa-worldcover.org/en/data-access">Sentinel-1 radar composite</a>, 10 m, reprojected to the Estonian grid. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+
+      <h3>Reading the Soviet maps</h3>
+      <p>Estonia’s Land and Spatial Development Board publishes two sets of Soviet topographic sheets at 1:10,000. One centimetre on paper represents 100 metres on the ground. The numbers in SK-42 and SK-63 refer to the <a href="https://geoportaal.maaruum.ee/est/ruumiandmed/geodeetilised-andmed/geodeetilised-vorgud/geodeetiliste-mootmiste-ajaloost-eestis-p636.html">coordinate systems</a> used to draw the maps. Each sheet has its own date.</p>
+      <p><a href="https://geoportaal.maaruum.ee/index.php?fatlayerid=ma_kaartleht_o42_10T&amp;lang_id=1&amp;page_id=106&amp;plugin_act=getfatlayerid">SK-42</a> uses the <a href="https://en.wikipedia.org/wiki/SK-42_reference_system">1942 Soviet military coordinate system</a>. The sheets in this collection date from 1946 to 1989.</p>
+      <figure>
+        <a href="about/tagaranna-sk42.png" target="_blank" rel="noopener"><img src="about/tagaranna-sk42.png" loading="lazy" width="1120" height="700" alt="Black-and-white topographic sheet with the village of Tagaranna above a network of tracks and contours."></a>
+        <figcaption><a href="#site=koond-304">Tagaranna</a>, Saaremaa, 1988. The village name appears in Cyrillic at the top. The fine curved lines trace the slope towards the coast. SK-42 sheet O3457Ag4, Maa- ja Ruumiamet.</figcaption>
+      </figure>
+
+      <p><a href="https://geoportaal.maaruum.ee/index.php?fatlayerid=ma_kaartleht_c63_10T&amp;lang_id=1&amp;page_id=912&amp;plugin_act=getfatlayerid">SK-63</a> uses the same underlying reference system with different settings for projecting it onto a flat map. The Board’s <a href="https://geoportaal.maaruum.ee/est/ruumiandmed/kaardilehtede-susteemid/1963-a-kaardilehtede-susteem-p229.html">guide to the 1963 grid</a> explains how to read the letters and numbers on each sheet. The sheets date from 1966 to 1986. The opening image comes from the 1984 sheet C5925Ab3 for <a href="#site=koond-031">Hara harbour</a>, where SK-42 has a gap.</p>
+      <figure>
+        <a href="about/ojakyla-sk63.png" target="_blank" rel="noopener"><img src="about/ojakyla-sk63.png" loading="lazy" width="1120" height="700" alt="Topographic map of Ojaküla with black rectangles alongside a bend in the road and brown contours through woodland."></a>
+        <figcaption>Ojaküla, 1985. Follow the bend in the road around the black rectangles in the centre. They mark the buildings shown on the <a href="sources/ojakyla-10.pdf" target="_blank" rel="noopener">field team’s plan</a>. SK-63 sheet C5718Bv1, Maa- ja Ruumiamet.</figcaption>
+      </figure>
+
+      <p>Zoom in before selecting a series in <strong>Layers</strong>. If there’s no sheet at the centre of the map, try the other series. Lower the opacity to see where old roads meet the ones in the aerial photograph.</p>
+
+      <h3>Access and restrictions</h3>
+      <p>The purple outlines come from the Land and Spatial Development Board’s <a href="https://s3.pilw.io/rp-kemit-kataster/KPOIS/KITSENDUSED_RIIGIKAITSE_SHP.zip">August 2026 restrictions data</a> (ZIP). They include border areas, land around defence facilities and a protected war grave. Check access separately, even outside these areas.</p>
+
+      <a class="return-map" href="#map">Return to the map</a>
+
+      <dialog class="source-reader" id="raadi-record" aria-labelledby="raadi-record-title" closedby="any">
+        <form method="dialog">
+          <h3 id="raadi-record-title">The two regiments at Raadi</h3>
+          <button aria-label="Close source" autofocus>×</button>
+        </form>
+        <h4 lang="et">Tartu Raadi sõjaväelennuväli</h4>
+        <p><a href="https://db.esap.ee/object/ta-1070">ESAP TA-1070</a> · archived 18 August 2026</p>
+        <blockquote lang="et">Raadil baseerunud kaugpommituslennukid (kuni 1984. aastani Tu-16K, hiljem Tu-22M3) kuulusid 132. raskepommituslennuväepolgu koosseisu ja transpordilennukid Tu-4D (1958–1961), An-12 (1961–1979), Il-76MD 196. transpordilennuväepolgu koosseisu.</blockquote>
+        <p>The 132nd Heavy Bomber Regiment and the 196th Military Transport Regiment shared the airfield. The entry dates the new runway to 1952–56 and its extension to 1975. Russian forces left in 1992. The Estonian National Museum opened its new building at the end of the old runway in 2016.</p>
+        <p>The <a href="sources/raukas-21.pdf" target="_blank" rel="noopener">1999 environmental study, p. 21</a> describes the bomber division, the transport regiment and the two support battalions at Raadi.</p>
+      </dialog>
+
+      <dialog class="source-reader" id="kiltsi-record" aria-labelledby="kiltsi-record-title" closedby="any">
+        <form method="dialog">
+          <h3 id="kiltsi-record-title">The 425th at Kiltsi</h3>
+          <button aria-label="Close source" autofocus>×</button>
+        </form>
+        <h4 lang="et">Haapsalu (Kiltsi) lennuväli</h4>
+        <p><a href="https://db.esap.ee/object/la-0170">ESAP LA-0170</a> · archived 18 August 2026</p>
+        <blockquote lang="et">Haapsalus lendas lennuväepolk jätkuvalt samade lennukitega MiG-19, millega Tallinnaski lennati. 1977. aastal sai polk uuemad lennukid MiG-23.</blockquote>
+        <p>ESAP dates the move from Lasnamäe to 1970 and records 38 MiG-23s before the withdrawal. Michael Holm’s <a href="https://www.ww2.dk/new/air%20force/regiment/iap/425iap.htm">history of the 425th</a> gives the same figure for November 1990, citing the data exchange under the Treaty on Conventional Armed Forces in Europe.</p>
+        <p>The <a href="sources/kiltsi-2.pdf" target="_blank" rel="noopener">2013 survey, p. 2</a> records the 1969 reconstruction and identifies the regiment as military unit 32906.</p>
+      </dialog>
+
+      <dialog class="source-reader" id="sanna-record" aria-labelledby="sanna-record-title" closedby="any">
+        <form method="dialog">
+          <h3 id="sanna-record-title">The withdrawal from Sänna and Nursipalu</h3>
+          <button aria-label="Close source" autofocus>×</button>
+        </form>
+        <h4 lang="et">Sänna raketibaas</h4>
+        <p><a href="https://db.esap.ee/object/vr-0280">ESAP VR-0280</a> · archived 18 August 2026</p>
+        <blockquote lang="et">Raketid R-12 viidi Sänna ja Nursipalu divisjonidest ära 1988. aastal vastavalt NSV Liidu ja USA vahelisele kesk- ja lähimaa rakettide likvideerimise lepingule.</blockquote>
+        <p>The same record places an air defence training regiment in the former barracks from 1988 to 1992. It cites Kristjan Luts, <i lang="et">Eesti sõjaajaloo teejuht</i> (Tallinn, 2010), p. 439.</p>
+        <p>The <a href="https://treaties.un.org/Pages/showDetails.aspx?objid=08000002800bbb6f">UN treaty record</a> gives 8 December 1987 as the signing date and 1 June 1988 as the date the INF Treaty entered into force.</p>
+      </dialog>
+
+      <dialog class="source-reader" id="paldiski-record" aria-labelledby="paldiski-record-title" closedby="any">
+        <form method="dialog">
+          <h3 id="paldiski-record-title">The Paldiski reactor shutdown</h3>
+          <button aria-label="Close source" autofocus>×</button>
+        </form>
+        <h4>Paldiski former nuclear site</h4>
+        <p><a href="https://alara.ee/en/objects/paldiski/">AS A.L.A.R.A.</a> · archived 18 August 2026</p>
+        <blockquote>Following the results of a safety assessment carried out after the Chernobyl disaster, both nuclear reactors were temporarily shut down in 1989 …</blockquote>
+        <p>Training continued without the reactors until 1993. Estonia took over the centre on 26 September 1995. The Ministry of the Environment describes the <a href="sources/raukas-68.pdf" target="_blank" rel="noopener">training centre</a> and <a href="sources/raukas-69.pdf" target="_blank" rel="noopener">waste left at handover</a> in its 1999 study.</p>
+      </dialog>
+
+      <dialog class="source-reader" id="archive-records" aria-labelledby="archive-records-title" closedby="any">
+        <form method="dialog">
+          <h3 id="archive-records-title">National Archives catalogue, 1970–97</h3>
+          <button aria-label="Close source" autofocus>×</button>
+        </form>
+        <p>Selected descriptions from the <a href="https://ais.ra.ee/et/description-unit/search">National Archives of Estonia catalogue</a>. The files below had no online scans in the catalogue when it was checked in August 2026. Only their descriptions were consulted.</p>
+        <h4>Tartu district land records</h4>
+        <p id="ERA.5570.1s.52"><b>ERA.5570.1s.52</b> · 1970<br>
+        <span lang="et">Salajane ja täiesti salajane kirjavahetus maa eraldamise kohta sõjaväeosadele</span><br>
+        <small>Tartu reading room</small></p>
+        <p id="ERA.5570.1s.67"><b>ERA.5570.1s.67</b> · 1974<br>
+        <span lang="et">Salajane ja täiesti salajane kirjavahetus maa eraldamise kohta sõjaväeosadele</span><br>
+        <small>Tartu reading room</small></p>
+        <p id="ERA.5570.1s.84"><b>ERA.5570.1s.84</b> · 1980<br>
+        <span lang="et">Kirjavahetus maa eraldamise kohta sõjaväeosadele</span><br>
+        <small>Tartu reading room</small></p>
+        <h4>Military property handovers</h4>
+        <p id="ERA.5274.1.429"><b>ERA.5274.1.429</b> · 29.07.1992–26.10.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Harjumaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.430"><b>ERA.5274.1.430</b> · 07.10.1992–08.10.1992<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Hiiumaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.431"><b>ERA.5274.1.431</b> · 12.10.1992–18.04.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Läänemaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.432"><b>ERA.5274.1.432</b> · 23.04.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Jõgevamaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.433"><b>ERA.5274.1.433</b> · 14.10.1993–02.12.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Põlvamaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.434"><b>ERA.5274.1.434</b> · 15.11.1991–19.07.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Pärnumaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.435"><b>ERA.5274.1.435</b> · 14.12.1992–26.04.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Raplamaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.436"><b>ERA.5274.1.436</b> · 06.10.1992–23.09.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Saaremaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.437"><b>ERA.5274.1.437</b> · 12.06.1992–10.06.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Tallinn</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.438"><b>ERA.5274.1.438</b> · 01.03.1993–21.03.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Tartumaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.439"><b>ERA.5274.1.439</b> · 21.09.1992–04.12.1992<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Viljandimaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.440"><b>ERA.5274.1.440</b> · 13.10.1992–29.03.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Ida-Virumaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.441"><b>ERA.5274.1.441</b> · 13.10.1992–17.11.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Lääne-Virumaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.442"><b>ERA.5274.1.442</b> · 14.01.1992–23.04.1993<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Võrumaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.443"><b>ERA.5274.1.443</b> · 05.04.1993–29.07.1994<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Tallinn</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.444"><b>ERA.5274.1.444</b> · 30.07.1994–31.08.1994<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Tallinn</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.445"><b>ERA.5274.1.445</b> · 03.11.1993–26.04.1994<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Harjumaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.446"><b>ERA.5274.1.446</b> · 29.07.1994–24.08.1994<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Harjumaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.447"><b>ERA.5274.1.447</b> · 27.01.1994–29.11.1994<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Harjumaa. Paldiski</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.448"><b>ERA.5274.1.448</b> · 29.01.1994–03.11.1994<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Hiiu-, Lääne-, Jõgeva-, Järva-, Pärnu- ja Saaremaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5274.1.449"><b>ERA.5274.1.449</b> · 29.01.1994–03.08.1994<br>
+        <span lang="et">Vene Föderatsiooni sõjaväeobjektide ülevõtmise aktid ja materjalid nende juurde. Tartu-, Viljandi-, Ida- ja Lääne-Viru- ning Võrumaa</span><br>
+        <small>Tallinn reading room</small></p>
+        <h4>Environmental and site surveys</h4>
+        <p id="ERA.5162.2.13"><b>ERA.5162.2.13</b> · 1992<br>
+        <span lang="et">Viimsi poolsaare sõjaväeobjektide geodeetiliste uurimistööde tehniline aruanne</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5162.2.108"><b>ERA.5162.2.108</b> · 1993<br>
+        <span lang="et">Saaremaa sõjaväeobjektide reostuse kaardistamise aruanne (lisa: skeem)</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5162.2.154"><b>ERA.5162.2.154</b> · 1994<br>
+        <span lang="et">Paldiski sõjaväeobjektide, kasarmute ja lasteaia territooriumi keskkonnakahjustuste hindamise aruanne</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5162.2.188a"><b>ERA.5162.2.188a</b> · 1994<br>
+        <span lang="et">Tallinnas Filtri tee 5 sõjaväeobjekti keskkonnakahjustuste inventariseerimise aruanne</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5162.2.203a"><b>ERA.5162.2.203a</b> · 1994<br>
+        <span lang="et">Viljandi linna sõjaväeobjektide keskkonnakahjustuste inventariseerimise aruanne</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5162.2.215"><b>ERA.5162.2.215</b> · 1995<br>
+        <span lang="et">Üheteistkümnel sõjaväeobjektil naftareostuse uuringute aruanne</span><br>
+        <small>Tallinn reading room</small></p>
+        <p id="ERA.5162.2.293"><b>ERA.5162.2.293</b> · 1997<br>
+        <span lang="et">Endise NSVL sõjaväeobjektidel tehtud saneerimistööd ja uuringud 1992-1996</span><br>
+        <small>Tallinn reading room</small></p>
+      </dialog>
+
+      <dialog class="source-reader" id="ruhnu-order" aria-labelledby="ruhnu-order-title" closedby="any">
+        <form method="dialog">
+          <h3 id="ruhnu-order-title">Ruhnu · Order 128-k of 1 March 1994</h3>
+          <button aria-label="Close source" autofocus>×</button>
+        </form>
+        <div lang="et">
+          <p><a href="https://www.riigiteataja.ee/akt/31841">Riigi Teataja</a> · RT I 1994, 15, 284</p>
+          <h4>Vabariigi Valitsuse 1. märtsi 1994. a. korraldus nr. 128-k</h4>
+          <p>1. Pärast Vene Föderatsiooni relvajõudude ülevõtmist anda:</p>
+          <p>1) kaks Ruhnu saarel paiknevat õhukaitsevägede elamut Siseministeeriumi haldusse nende sihtotstarbeliseks kasutamiseks Piirivalveameti poolt;</p>
+          <p>2) Kuressaares Lossi 2 asuva sõjaväehaigla ja Paldiskis asuva sõjaväevangla hooned Justiitsministeeriumi haldusse;</p>
+          <p>3) Lääne-Virumaal Pedassaarel asuv sõjaväe hoonekompleks Kultuuri- ja Haridusministeeriumi haldusse selle üürile andmiseks Teatriliidule;</p>
+          <p>4) Paldiskis asuv sõjaväelinnak Kaitseministeeriumi haldusse;</p>
+          <p>5) Paldiskis asuvad sõjaväe peavahi ja sõjaväe komandantuuri hooned Siseministeeriumi haldusse;</p>
+          <p>6) Paldiskis Lauristini 15 asuv hoone Teede- ja Sideministeeriumi haldusse.</p>
+          <p>2. Käesoleva korralduse punkti 1 alapunktides 1–6 nimetatud ministeeriumidel korraldada ülevõetava vara täielik arvelevõtmine ning selle valdamise, kasutamise ja käsutamise järelvalve, samuti objektide esitamine kandmiseks riigi omandusse jääva vara nimekirja.</p>
+          <p>Volitada Kaitseministeeriumi sõlmima Justiitsministeeriumi, Kultuuri- ja Haridusministeeriumi, Siseministeeriumi ning Teede- ja Sideministeeriumiga lepingud käesoleva korralduse punktis 1 nimetatud objektide üleandmise ja vastuvõtmise kohta.</p>
+          <p>Peaminister Mart LAAR</p>
+        </div>
+      </dialog>
+
+      <dialog class="source-reader" id="kogula-order" aria-labelledby="kogula-order-title" closedby="any">
+        <form method="dialog">
+          <h3 id="kogula-order-title">Kogula · Order 1104-k of 29 December 1995</h3>
+          <button aria-label="Close source" autofocus>×</button>
+        </form>
+        <div lang="et">
+          <p><a href="https://www.riigiteataja.ee/akt/12867134">Riigi Teataja</a> · RT I 1996, 3, 64</p>
+          <h4>Vabariigi Valitsuse 29. detsembri 1995. a korraldus nr 1104-k</h4>
+          <p>Vastavalt riigivaraseaduse (RT I 1995, 22, 327) § 10 lõikele 1 ja Vabariigi Valitsuse 29. märtsi 1995. a määrusele nr 144 &quot;Vene Föderatsiooni relvajõudude poolt üleantud või mahajäetud vara edasine haldamine&quot; (RT I 1995, 38, 500) anda järgmised endised Vene Föderatsiooni relvajõudude objektid Kaitseministeeriumi valitsemiselt üle maavalitsuste valitsemisele:</p>
+          <h4>1) Hiiu maakonnas:</h4>
+          <ul>
+          <li>Kõrgessaare vallas Tahkunas asuv sõjaväeosa 52283 lokaatorijaam;</li>
+          <li>Kõrgessaare vallas Ristnas (Kalanas) asuv sõjaväeosa 87235 lokaatorijaam;</li>
+          <li>Pühalepa vallas Harilaiul asuv sõjaväeosa 2243 merepiirivalve sideväeosa linnak;</li>
+          </ul>
+          <h4>2) Ida-Viru maakonnas:</h4>
+          <ul>
+          <li>Kohtla vallas Sakal asuv sõjaväeosa 96423 õhutõrje raketibaas;</li>
+          <li>Lüganuse vallas Püssil asuv sõjaväeosa 96420-K õhutõrje raketibaas ja varupositsioon;</li>
+          <li>Sonda vallas asuv sõjaväeosa 96420 õhutõrje raketibaas;</li>
+          <li>Toila vallas Vokal asuv sõjaväeosa 96423 õhutõrje raketibaas;</li>
+          </ul>
+          <h4>3) Järva maakonnas:</h4>
+          <ul>
+          <li>Ambla vallas Reineveres (Kurul) asuv sõjaväeosa 96420 linnak;</li>
+          <li>Ambla vallas Reineveres (Jõgisool) asuv sõjaväeosa 96420 linnak;</li>
+          <li>Ambla vallas Karkusel asuvad tsiviilkaitsevarjend ja garaažid;</li>
+          <li>Lehtse vallas Jootmel asuv sõjaväeosa 40377 lennujuhtimise punkt;</li>
+          <li>Lehtse vallas Räsnal asuv sõjaväeosa 40377 ladu;</li>
+          <li>Lehtse vallas Räsnal asuv sõjaväeosa 40377 raadiojaam;</li>
+          <li>Lehtse vallas asuv sõjaväeosa 67665 (Tapa õppe-inseneribrigaadi) linnaku osa;</li>
+          </ul>
+          <h4>4) Lääne maakonnas:</h4>
+          <ul>
+          <li>Noarootsi vallas Osmussaarel asuv sõjaväeosa 59104 sideväeosa linnak;</li>
+          <li>Noarootsi vallas Spithamil asuv sõjaväeosa 90123 lokaatorijaam;</li>
+          <li>Noarootsi vallas Sutlepas asuv sõjaväeosa 56178 õhutõrje raketibaas;</li>
+          <li>Oru vallas Saunjas asuv Balti laevastiku jahiseltsi puhkebaas;</li>
+          <li>Ridala vallas Paralepas asuvad 39 elumaja</li>
+          <li>Ridala vallas Uuemõisas asuvad 4 elumaja;</li>
+          <li>Ridala vallas Uuemõisas Ristiku 1 asuv elumaja;</li>
+          <li>Ridala vallas Uuemõisas Ristiku 2 asuv elumaja;</li>
+          <li>Ridala vallas Pullapääl asuv sõjaväeosa 31489 sideväeosa;</li>
+          <li>Ridala vallas Pullapääl asuv sõjaväeosa 56178 õhutõrje raketibaas;</li>
+          <li>Ridala vallas Rohukülas asuv sõjaväeosa 56178 õhutõrje raketibaas;</li>
+          <li>Ridala vallas Uuemõisas asuv sõjaväeosa 42094 automajand;</li>
+          <li>Ridala vallas asuvad kolm Haapsalu lennuvälja signaaljaama;</li>
+          </ul>
+          <h4>5) Lääne-Viru maakonnas:</h4>
+          <ul>
+          <li>Tapal Loode 17 asuv sõjaväeosa 65267 sideväeosa linnak;</li>
+          <li>Tapal Paide mnt. 73 asuv garnisoni komandatuur;</li>
+          <li>Kadrina vallas Imastul (Udrikul) asuv sõjaväeosa 96420 õhutõrje raketibaas;</li>
+          <li>Kadrina vallas Ohepalus (Tepul) asuv sõjaväeosa 67665 (Tapa õppe-inseneribrigaadi) õppekeskus;</li>
+          <li>Kadrina vallas Põimal asuv sõjaväeosa 12540 lokaatorijaam;</li>
+          <li>Kadrina vallas Põimal asuvad komandopunkt, sidekeskus ja Tapa lennuvälja saatejaam;</li>
+          <li>Saksi vallas Loksal (Moel) asuv sõjaväeosa 52283 lokaatorijaam;</li>
+          <li>Vihula vallas Pedassaarel asuv sõjaväeosa 96420 varupositsioon;</li>
+          </ul>
+          <h4>6) Põlva maakonnas:</h4>
+          <ul>
+          <li>Värska vallas Rääptsovas asuv sõjaväeosa 51064 polügoon;</li>
+          </ul>
+          <h4>7) Pärnu maakonnas:</h4>
+          <ul>
+          <li>Audru vallas Liul asuv sõjaväeosa 74907 õhutõrje raketibaas;</li>
+          <li>Audru vallas Ridalepal asuv sõjaväeosa 31556 ladu;</li>
+          <li>Audru vallas Pappsaarel asuv sõjaväeosa 31556 ladu;</li>
+          <li>Audru vallas Pappsaarel asuv sõjaväeosa 92606 raadiomajakas;</li>
+          <li>Audru vallas Pappsaarel asuv sõjaväeosa 31556 Pärnu lennuvälja radaripost nr. 1;</li>
+          <li>Audru vallas Pappsaarel asuv sõjaväeosa 31556 Pärnu lennuvälja radaripost nr. 2;</li>
+          <li>Sauga vallas Eametsa külas asuv sõjaväeosa 31556 Pärnu lennuvälja radaripost;</li>
+          <li>Sauga vallas Nurme külas asuv sõjaväeosa 31556 Pärnu lennuvälja radaripost;</li>
+          <li>Sauga vallas asuv sõjaväeosa 92606 sideväeosa;</li>
+          <li>Sauga vallas asuvad 2 lõhkeaine laohoonet, 9 raudbetoonist angaari ja hapnikujaama hoone;</li>
+          <li>Tahkuranna vallas Reiu külas asuv sõjaväeosa 92606 linnak;</li>
+          <li>Pärnus asuv sõjaväelinnak (2 kasarmut, 2 sööklat, medpunkt, lennutreeningu hoone, pooleliolev võõrastemaja, 4 kütusehoidla laohoonet, 2 tehnopargi hoonet, sidekeskuse varjend);</li>
+          </ul>
+          <h4>8) Saare maakonnas:</h4>
+          <ul>
+          <li>Kuressaare vallas asuv sõjaväeosa 74907 objekt HY 1/3;</li>
+          <li>Kärla vallas Orikülas asuv sõjaväeosa 74907 komandopunkt;</li>
+          <li>Kärla vallas Orikülas asuv sõjaväeosa 02429 lokaatorijaam;</li>
+          <li id="kogula">Kärla vallas Kogulas asuv sõjaväeosa 10717 varulennuväli;</li>
+          <li>Muhu vallas Liival asuv sõjaväeosa 74907 õhutõrje raketibaas;</li>
+          <li>Muhu vallas Piiril asuv sõjaväeosa 74907 õhutõrje raketibaas;</li>
+          <li>Muhu vallas Raugil asuv sõjaväeosa 74907 varupositsioon;</li>
+          <li>Muhu vallas asuv sõjaväeosa 74907 objekt HY 5/2;</li>
+          <li>Orissaare vallas asuv sõjaväeosa 74907 objekt HY 6/2;</li>
+          <li>Pihtla vallas asuv sõjaväeosa 74907 objekt HY 8/2;</li>
+          <li>Kihelkonna, Kärla ja Mustjala vallas Karujärvel asuvad sõjaväeosa 74907 õhutõrje raketibaas ja automajand;</li>
+          </ul>
+          <h4>9) Viljandi maakonnas:</h4>
+          <ul>
+          <li>Tarvastu vallas Suislepas (Obrikul) asuv sõjaväeosa 49217 tagavaralennuväli.</li>
+          </ul>
+          <p>Peaminister Tiit VÄHI</p>
+        </div>
+      </dialog>
+
+      <dialog class="source-reader" id="transfer-entries" aria-labelledby="transfer-entries-title" closedby="any">
+        <form method="dialog">
+          <h3 id="transfer-entries-title">92 property entries from six orders</h3>
+          <button aria-label="Close source" autofocus>×</button>
+        </form>
+        <p>The 92 entries below come from six Estonian government orders. Each heading links to the gazette. The extracts retain the Estonian wording. A single entry can cover several properties.</p>
+        <h4>1994-03-01 · <a href="https://www.riigiteataja.ee/akt/31841">RT I 1994, 15, 284</a></h4>
+        <ul lang="et">
+        <li>1) kaks Ruhnu saarel paiknevat õhukaitsevägede elamut Siseministeeriumi haldusse nende sihtotstarbeliseks kasutamiseks Piirivalveameti poolt;</li>
+        <li>2) Kuressaares Lossi 2 asuva sõjaväehaigla ja Paldiskis asuva sõjaväevangla hooned Justiitsministeeriumi haldusse;</li>
+        <li>3) Lääne-Virumaal Pedassaarel asuv sõjaväe hoonekompleks Kultuuri- ja Haridusministeeriumi haldusse selle üürile andmiseks Teatriliidule;</li>
+        <li>4) Paldiskis asuv sõjaväelinnak Kaitseministeeriumi haldusse;</li>
+        <li>5) Paldiskis asuvad sõjaväe peavahi ja sõjaväe komandantuuri hooned Siseministeeriumi haldusse;</li>
+        <li>6) Paldiskis Lauristini 15 asuv hoone Teede- ja Sideministeeriumi haldusse.</li>
+        </ul>
+        <h4>1994-04-07 · <a href="https://www.riigiteataja.ee/akt/13032670">RT I 1994, 29, 452</a></h4>
+        <ul lang="et">
+        <li>Rahumäe tee 6a asuv hoone, Uus 2 asuv hoone, Paldiski mnt. 82 asuvad garaažid, Viljandi mnt. 18 asuv hoone;</li>
+        <li>Humala sõjaväelinnak;</li>
+        <li>Rakveres Näituse tänaval asuv sõjaväelinnak;</li>
+        <li>Viljandis Jakobsoni 8 asuv sõjaväelinnak ilma ohvitseride kasiinota, garaažideta ja sõdurite klubita.</li>
+        <li>Anda Vene Föderatsiooni relvajõududelt ülevõetud endise Pavlovski Sõjaväemetsamajandi hooned Keskkonnaministeeriumi haldusse nende sihtotstarbel kasutada andmiseks Metsaametile.</li>
+        </ul>
+        <h4>1994-05-18 · <a href="https://www.riigiteataja.ee/akt/13038507">RT I 1994, 37, 604</a></h4>
+        <ul lang="et">
+        <li>Miinisadam (Tööstuse 54);</li>
+        <li>sõjaväelinnak (Tondi 51/57) ilma Järve tänava äärsete tankikuurideta;</li>
+        <li>119. hüdrometeoroloogiajaam (Lume 9);</li>
+        <li>sõjaväehaigla kompleks (Juhkenthali 58);</li>
+        <li>Männikul asuv 144. laskurdiviisi laskeväljak;</li>
+        <li>laevastiku juhtimispunkt (Kose tee 9);</li>
+        <li>hoone (Narva mnt. 8);</li>
+        <li>ekipaaži hoone (Erika 11);</li>
+        <li>hoone (Maneeži 3);</li>
+        <li>madruste klubi (Kopli 93);</li>
+        <li>tootmisbaas (Marja 4);</li>
+        <li>õhukaitse juhtimispunkt Pääskülas;</li>
+        <li>hoone (Toompuiestee 15);</li>
+        <li>garaažid (Loole 6);</li>
+        <li>sõjaväelinnak (Magasini 31);</li>
+        <li>Aegna saare sõjaväelinnak.</li>
+        </ul>
+        <h4>1994-06-29 · <a href="https://www.riigiteataja.ee/akt/13074764">RT I 1994, 49, 832</a></h4>
+        <ul lang="et">
+        <li>Tallinnas: Narva mnt. 79/81 asuvad hooned ja rajatised;</li>
+        <li>Lääne-Viru maakonnas: Rutja lennuväli koos linnakuga;</li>
+        <li>Järva maakonnas: Arkna sõjaväelinnak;</li>
+        <li>Viljandis: Jakobsoni 8 asuva sõjaväelinnaku ohvitseride kasiino.</li>
+        </ul>
+        <h4>1994-09-23 · <a href="https://www.riigiteataja.ee/akt/13112549">RT I 1994, 65, 1131</a></h4>
+        <ul lang="et">
+        <li>Anda Tallinna munitsipaalomandisse Vene Föderatsiooni relvajõududelt ülevõetud sõjaväelinnak Tallinnas Tondi 51/57 pindalaga 46 hektarit.</li>
+        </ul>
+        <h4>1995-12-29 · <a href="https://www.riigiteataja.ee/akt/12867134">RT I 1996, 3, 64</a></h4>
+        <ul lang="et">
+        <li>Kõrgessaare vallas Tahkunas asuv sõjaväeosa 52283 lokaatorijaam;</li>
+        <li>Kõrgessaare vallas Ristnas (Kalanas) asuv sõjaväeosa 87235 lokaatorijaam;</li>
+        <li>Pühalepa vallas Harilaiul asuv sõjaväeosa 2243 merepiirivalve sideväeosa linnak;</li>
+        <li>Kohtla vallas Sakal asuv sõjaväeosa 96423 õhutõrje raketibaas;</li>
+        <li>Lüganuse vallas Püssil asuv sõjaväeosa 96420-K õhutõrje raketibaas ja varupositsioon;</li>
+        <li>Sonda vallas asuv sõjaväeosa 96420 õhutõrje raketibaas;</li>
+        <li>Toila vallas Vokal asuv sõjaväeosa 96423 õhutõrje raketibaas;</li>
+        <li>Ambla vallas Reineveres (Kurul) asuv sõjaväeosa 96420 linnak;</li>
+        <li>Ambla vallas Reineveres (Jõgisool) asuv sõjaväeosa 96420 linnak;</li>
+        <li>Ambla vallas Karkusel asuvad tsiviilkaitsevarjend ja garaažid;</li>
+        <li>Lehtse vallas Jootmel asuv sõjaväeosa 40377 lennujuhtimise punkt;</li>
+        <li>Lehtse vallas Räsnal asuv sõjaväeosa 40377 ladu;</li>
+        <li>Lehtse vallas Räsnal asuv sõjaväeosa 40377 raadiojaam;</li>
+        <li>Lehtse vallas asuv sõjaväeosa 67665 (Tapa õppe-inseneribrigaadi) linnaku osa;</li>
+        <li>Noarootsi vallas Osmussaarel asuv sõjaväeosa 59104 sideväeosa linnak;</li>
+        <li>Noarootsi vallas Spithamil asuv sõjaväeosa 90123 lokaatorijaam;</li>
+        <li>Noarootsi vallas Sutlepas asuv sõjaväeosa 56178 õhutõrje raketibaas;</li>
+        <li>Oru vallas Saunjas asuv Balti laevastiku jahiseltsi puhkebaas;</li>
+        <li>Ridala vallas Paralepas asuvad 39 elumaja</li>
+        <li>Ridala vallas Uuemõisas asuvad 4 elumaja;</li>
+        <li>Ridala vallas Uuemõisas Ristiku 1 asuv elumaja;</li>
+        <li>Ridala vallas Uuemõisas Ristiku 2 asuv elumaja;</li>
+        <li>Ridala vallas Pullapääl asuv sõjaväeosa 31489 sideväeosa;</li>
+        <li>Ridala vallas Pullapääl asuv sõjaväeosa 56178 õhutõrje raketibaas;</li>
+        <li>Ridala vallas Rohukülas asuv sõjaväeosa 56178 õhutõrje raketibaas;</li>
+        <li>Ridala vallas Uuemõisas asuv sõjaväeosa 42094 automajand;</li>
+        <li>Ridala vallas asuvad kolm Haapsalu lennuvälja signaaljaama;</li>
+        <li>Tapal Loode 17 asuv sõjaväeosa 65267 sideväeosa linnak;</li>
+        <li>Tapal Paide mnt. 73 asuv garnisoni komandatuur;</li>
+        <li>Kadrina vallas Imastul (Udrikul) asuv sõjaväeosa 96420 õhutõrje raketibaas;</li>
+        <li>Kadrina vallas Ohepalus (Tepul) asuv sõjaväeosa 67665 (Tapa õppe-inseneribrigaadi) õppekeskus;</li>
+        <li>Kadrina vallas Põimal asuv sõjaväeosa 12540 lokaatorijaam;</li>
+        <li>Kadrina vallas Põimal asuvad komandopunkt, sidekeskus ja Tapa lennuvälja saatejaam;</li>
+        <li>Saksi vallas Loksal (Moel) asuv sõjaväeosa 52283 lokaatorijaam;</li>
+        <li>Vihula vallas Pedassaarel asuv sõjaväeosa 96420 varupositsioon;</li>
+        <li>Värska vallas Rääptsovas asuv sõjaväeosa 51064 polügoon;</li>
+        <li>Audru vallas Liul asuv sõjaväeosa 74907 õhutõrje raketibaas;</li>
+        <li>Audru vallas Ridalepal asuv sõjaväeosa 31556 ladu;</li>
+        <li>Audru vallas Pappsaarel asuv sõjaväeosa 31556 ladu;</li>
+        <li>Audru vallas Pappsaarel asuv sõjaväeosa 92606 raadiomajakas;</li>
+        <li>Audru vallas Pappsaarel asuv sõjaväeosa 31556 Pärnu lennuvälja radaripost nr. 1;</li>
+        <li>Audru vallas Pappsaarel asuv sõjaväeosa 31556 Pärnu lennuvälja radaripost nr. 2;</li>
+        <li>Sauga vallas Eametsa külas asuv sõjaväeosa 31556 Pärnu lennuvälja radaripost;</li>
+        <li>Sauga vallas Nurme külas asuv sõjaväeosa 31556 Pärnu lennuvälja radaripost;</li>
+        <li>Sauga vallas asuv sõjaväeosa 92606 sideväeosa;</li>
+        <li>Sauga vallas asuvad 2 lõhkeaine laohoonet, 9 raudbetoonist angaari ja hapnikujaama hoone;</li>
+        <li>Tahkuranna vallas Reiu külas asuv sõjaväeosa 92606 linnak;</li>
+        <li>Pärnus asuv sõjaväelinnak (2 kasarmut, 2 sööklat, medpunkt, lennutreeningu hoone, pooleliolev võõrastemaja, 4 kütusehoidla laohoonet, 2 tehnopargi hoonet, sidekeskuse varjend);</li>
+        <li>Kuressaare vallas asuv sõjaväeosa 74907 objekt HY 1/3;</li>
+        <li>Kärla vallas Orikülas asuv sõjaväeosa 74907 komandopunkt;</li>
+        <li>Kärla vallas Orikülas asuv sõjaväeosa 02429 lokaatorijaam;</li>
+        <li>Kärla vallas Kogulas asuv sõjaväeosa 10717 varulennuväli;</li>
+        <li>Muhu vallas Liival asuv sõjaväeosa 74907 õhutõrje raketibaas;</li>
+        <li>Muhu vallas Piiril asuv sõjaväeosa 74907 õhutõrje raketibaas;</li>
+        <li>Muhu vallas Raugil asuv sõjaväeosa 74907 varupositsioon;</li>
+        <li>Muhu vallas asuv sõjaväeosa 74907 objekt HY 5/2;</li>
+        <li>Orissaare vallas asuv sõjaväeosa 74907 objekt HY 6/2;</li>
+        <li>Pihtla vallas asuv sõjaväeosa 74907 objekt HY 8/2;</li>
+        <li>Kihelkonna, Kärla ja Mustjala vallas Karujärvel asuvad sõjaväeosa 74907 õhutõrje raketibaas ja automajand;</li>
+        <li>Tarvastu vallas Suislepas (Obrikul) asuv sõjaväeosa 49217 tagavaralennuväli.</li>
+        </ul>
+      </dialog>
+    </div>
+  </article>
+  <section id="layer-panel" class="layer-panel" popover="auto" aria-labelledby="layer-title">
+    <div class="layer-head">
+      <h2 id="layer-title">Map layers</h2>
+      <button type="button" id="reset-map">Reset</button>
+      <button type="button" class="layer-panel-close" aria-label="Close layers" autofocus>×</button>
+    </div>
+
+    <div class="map-features">
+      <label class="layer-toggle"><input id="pins" type="checkbox" checked>Site markers</label>
+      <label class="layer-toggle"><input id="zones" type="checkbox">Military restriction areas</label>
+      <p class="zone-help" hidden>Purple shading shows areas around defence facilities, border areas and a protected war grave in the August 2026 land register. It does not tell you where you can enter.</p>
+      <p class="zone-status" role="status" hidden></p>
+    </div>
+    <h3>Soviet topographic maps</h3>
+    <p class="sheet-help">Zoom in for 1:10,000 sheets. SK-42 covers 1946–89 and SK-63 covers 1966–86. Dates and coverage vary by sheet.</p>
+    <div id="imagery"></div>
+    <p id="sar-credit"><a href="https://esa-worldcover.org/en/data-access">Sentinel-1 radar</a> · 2021 composite, 10 m. For ground contours, use LiDAR relief.</p>
+    <p id="layer-notice" role="status" hidden></p>
+  </section>
+  <dialog closedby="any" id="archive" aria-labelledby="archive-title">
+    <form method="dialog"><button aria-label="Close register">×</button></form>
+    <h2 id="archive-title">1999 military site register</h2>
+    <p>The 1999 register often gives a village and a unit number. Where I could identify the same site in the 2018 survey, I’ve linked to its record. A row without a link may still describe a place on the map.</p>
+    <input type="search" id="lead-query" placeholder="Place, site type, unit or code" aria-label="Search register" autofocus>
+    <div class="archive-bar">
+      <p id="archive-count" role="status"></p>
+      <select id="register-filter" aria-label="Links to the 2018 survey">
+        <option value="all">All rows</option>
+        <option value="linked">Linked to survey</option>
+        <option value="unlinked">No survey link</option>
+      </select>
+    </div>
+    <div id="register-list"></div>
+  </dialog>
+  <dialog id="illustration" aria-label="Enlarged image" aria-describedby="illustration-caption">
+    <button type="button" aria-label="Close image" autofocus>×</button>
+    <figure>
+      <img alt="">
+      <figcaption id="illustration-caption"></figcaption>
+    </figure>
+  </dialog>
+  <dialog closedby="any" id="viewer" aria-label="Survey images">
+    <form method="dialog"><button aria-label="Close image">×</button></form>
+    <img alt="">
+    <p role="status" hidden>Image unavailable. Open the original report below.</p>
+    <div class="viewer-controls">
+      <button id="previous" aria-label="Previous image">‹</button>
+      <div><span aria-live="polite"></span> <a target="_blank" rel="noreferrer"></a></div>
+      <button id="next" aria-label="Next image">›</button>
+    </div>
+  </dialog>
+  <template id="site-template">
+    <article class="site-card">
+      <button class="site-select" type="button">
+        <span class="site-number"></span>
+        <span class="site-info"><span class="site-name"></span><span class="site-meta"></span></span>
+        <span class="thumbnail" hidden></span>
+      </button>
+    </article>
+  </template>
+  <script src="vendor/leaflet.js"></script>
+  <script src="vendor/proj4.js"></script>
+  <script src="vendor/proj4leaflet.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
